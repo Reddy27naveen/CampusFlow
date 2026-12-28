@@ -1,3 +1,4 @@
+
 package com.student.dynamic;
 
 import java.io.IOException;
@@ -18,21 +19,46 @@ import jakarta.servlet.http.HttpSession;
 public class Login extends HttpServlet {
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        Student s = null;
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp)
+            throws ServletException, IOException {
+
         StudentDAO st = new StudentDAOImp();
-        HttpSession session = req.getSession(true);
 
-        s = st.getStudent(req.getParameter("email"), req.getParameter("password"));
+        String email = req.getParameter("email");
+        String password = req.getParameter("password");
 
-        if (s != null) {
-            session.setAttribute("student", s);
-            session.setAttribute("success", "Logged in Successfully :)");
-            resp.sendRedirect("dashboard.jsp");
-        } else {
-            req.setAttribute("error", "Failed To Log In :(");
+        if (email == null || email.trim().isEmpty()
+                || password == null || password.isEmpty()) {
+
+            req.setAttribute("error", "Email and Password are required!");
             req.getRequestDispatcher("login.jsp").forward(req, resp);
+            return;
+        }
+
+        try {
+            Student s = st.getStudent(email.trim(), password);
+
+            if (s != null) {
+
+                HttpSession session = req.getSession(true);
+
+                session.setAttribute("student", s);
+                session.setAttribute("success", "Logged in Successfully :)");
+
+                resp.sendRedirect("dashboard.jsp");
+
+            } else {
+
+                req.setAttribute("error", "Failed To Log In :(");
+                req.getRequestDispatcher("login.jsp").forward(req, resp);
+            }
+
+        } catch (RuntimeException e) {
+
+            req.setAttribute("error", "Something went wrong. Please try again.");
+            req.getRequestDispatcher("login.jsp").forward(req, resp);
+
+            e.printStackTrace();
         }
     }
 }
-
